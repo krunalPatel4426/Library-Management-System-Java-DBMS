@@ -1,0 +1,111 @@
+CREATE DATABASE library_db;
+
+USE library_db;
+
+CREATE TABLE books (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    status ENUM('Available', 'Borrowed') DEFAULT 'Available',
+    borrowed_by INT,
+    FOREIGN KEY (borrowed_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    membership_end TIMESTAMP NOT NULL
+);
+
+CREATE TABLE transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    book_id INT,
+    action ENUM('Borrow', 'Return'),
+    timestamp TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (book_id) REFERENCES books(id)
+);
+
+//2
+
+CREATE DATABASE library_db;
+
+USE library_db;
+
+-- Create the 'users' table first as it is referenced by the 'books' and 'transactions' tables
+CREATE TABLE users (
+    id INT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    membership_end TIMESTAMP NOT NULL
+);
+
+-- Create the 'books' table after 'users' as it references the 'users' table
+CREATE TABLE books (
+    id INT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    status ENUM('Available', 'Borrowed') DEFAULT 'Available',
+    borrowed_by INT,
+    FOREIGN KEY (borrowed_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE bookhistory (
+    id INT,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE userhistory (
+    id INT,
+    name VARCHAR(255) NOT NULL
+);
+
+
+
+-- Create the 'transactions' table last as it references both 'users' and 'books' tables
+CREATE TABLE transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    book_id INT,
+    action ENUM('Borrow', 'Return'),
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Ensure foreign key checks are enabled
+SET foreign_key_checks = 1;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER book_delete 
+BEFORE DELETE ON books
+FOR EACH ROW
+BEGIN
+    INSERT INTO bookhistory VALUES (OLD.id, OLD.title, OLD.author);
+END$$
+
+
+CREATE OR REPLACE TRIGGER user_delete 
+BEFORE DELETE ON users
+FOR EACH ROW
+BEGIN
+    INSERT INTO userhistory VALUES (OLD.id, OLD.name);
+END$$
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE insertBook (IN p_id INT,IN p_title varchar(255),IN p_author varchar(255))
+BEGIN
+    INSERT INTO books (id, title, author) VALUES (p_id, p_title, p_author);
+END$$
+
+CREATE PROCEDURE insertUser (IN u_id INT, IN u_name varchar(255), IN u_pass varchar(255), IN u_membership_end TIMESTAMP)
+BEGIN
+    INSERT INTO users VALUES (u_id, u_name, u_pass, u_membership_end);
+END$$
+
+DELIMITER ;
